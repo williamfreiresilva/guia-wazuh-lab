@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Guia Definitivo: Lab Wazuh SOC</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --light: #ecf0f1;
+            --dark: #1a252f;
+            --alert-bg: #fff3cd;
+            --alert-border: #ffe69c;
+            --alert-text: #664d03;
+            --success-bg: #d1e7dd;
+            --success-border: #a3cfbb;
+            --success-text: #0a3622;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background-color: var(--primary);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background-color: var(--dark);
+            text-align: center;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .sidebar h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--light);
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar li a {
+            display: block;
+            padding: 15px 20px;
+            color: var(--light);
+            text-decoration: none;
+            border-bottom: 1px solid var(--secondary);
+            transition: background 0.3s;
+        }
+
+        .sidebar li a:hover {
+            background-color: var(--accent);
+            padding-left: 25px;
+        }
+
+        /* Main Content */
+        .content {
+            margin-left: 280px;
+            padding: 40px 60px;
+            max-width: 900px;
+            line-height: 1.6;
+        }
+
+        h1 {
+            color: var(--primary);
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            color: var(--secondary);
+            margin-top: 40px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        h3 {
+            color: var(--accent);
+        }
+
+        /* Code Blocks */
+        pre {
+            background-color: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+        }
+
+        .inline-code {
+            background-color: #e9ecef;
+            color: #d63384;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+        }
+
+        /* Alerts and Callouts */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+            border-left: 5px solid;
+        }
+
+        .alert-warning {
+            background-color: var(--alert-bg);
+            border-color: var(--alert-border);
+            color: var(--alert-text);
+            border-left-color: #ffc107;
+        }
+
+        .alert-success {
+            background-color: var(--success-bg);
+            border-color: var(--success-border);
+            color: var(--success-text);
+            border-left-color: #198754;
+        }
+
+        /* Lists */
+        ol li {
+            margin-bottom: 10px;
+        }
+
+        .step-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>🛡️ Guia SOC Wazuh</h2>
+        </div>
+        <ul>
+            <li><a href="#intro">1. Introdução e Requisitos</a></li>
+            <li><a href="#vbox">2. Configurando o VirtualBox</a></li>
+            <li><a href="#internet">3. A Fase da Internet (NAT)</a></li>
+            <li><a href="#wazuh-install">4. Instalando o Wazuh Server</a></li>
+            <li><a href="#host-only">5. Isolando a Rede (Host-Only)</a></li>
+            <li><a href="#troubleshooting">6. Resgatando os Certificados</a></li>
+            <li><a href="#agent">7. Instalando o Agente (Windows)</a></li>
+            <li><a href="#references">8. Referências Extras</a></li>
+        </ul>
+    </nav>
+
+    <main class="content">
+        <section id="intro">
+            <h1>O Guia Definitivo: Laboratório SOC com Wazuh</h1>
+            <p>Este roteiro foi criado para pegar você pela mão. Vamos construir um laboratório de detecção de ameaças (EDR/SIEM) seguro, funcional e à prova de falhas. Siga cada passo meticulosamente.</p>
+            
+            <div class="alert alert-warning">
+                <strong>⚠️ Regra de Ouro:</strong> Não pule etapas. A ordem em que conectamos as redes e instalamos os pacotes é o segredo para os certificados do Wazuh não quebrarem (ou, se quebrarem, sabermos como consertar).
+            </div>
+        </section>
+
+        <section id="vbox">
+            <h2>2. Configurando o VirtualBox</h2>
+            <p>Antes de tudo, baixe o <a href="https://www.virtualbox.org/" target="_blank">VirtualBox</a> e instale no seu computador (Next > Next > Finish). Em seguida, crie duas Máquinas Virtuais (VMs):</p>
+            
+            <div class="step-box">
+                <h3>A. Criando as VMs</h3>
+                <ul>
+                    <li><strong>Wazuh Server:</strong> Crie uma VM com <strong>Ubuntu Server 22.04 LTS</strong>. Dê a ela pelo menos <strong>4 GB de RAM</strong> e 2 núcleos de processador.</li>
+                    <li><strong>Máquina Vítima:</strong> Crie uma VM com <strong>Windows 10 ou 11</strong>.</li>
+                </ul>
+            </div>
+
+            <div class="step-box">
+                <h3>B. Habilitando o "Copiar e Colar"</h3>
+                <p>Você vai digitar muitos comandos longos. Para não errar uma vírgula, habilite a área de transferência compartilhada entre o seu PC real e as VMs.</p>
+                <ol>
+                    <li>Na janela principal do VirtualBox, clique na VM e vá em <strong>Configurações</strong>.</li>
+                    <li>Vá em <strong>Geral > Avançado</strong>.</li>
+                    <li>Mude <em>Área de Transferência Compartilhada</em> e <em>Arrastar e Soltar</em> para <strong>Bidirecional</strong>.</li>
+                    <li><em>Nota:</em> Para isso funcionar perfeitamente dentro da VM, instale os "Adicionais de Convidado" (Guest Additions) através do menu <em>Dispositivos > Inserir imagem de CD dos Adicionais de Convidado</em> quando a VM estiver ligada.</li>
+                </ol>
+            </div>
+        </section>
+
+        <section id="internet">
+            <h2>3. A Fase da Internet (NAT)</h2>
+            <div class="alert alert-warning">
+                <strong>Atenção:</strong> Neste primeiro momento, suas VMs PRECISAM ter acesso à internet para baixar os pacotes de instalação do Wazuh.
+            </div>
+            <p>Nas configurações de Rede de ambas as VMs no VirtualBox, garanta que o <strong>Adaptador 1</strong> esteja configurado como <strong>NAT</strong> ou <strong>Placa em Modo Bridge</strong>. Inicie as VMs e teste se elas navegam na internet.</p>
+        </section>
+
+        <section id="wazuh-install">
+            <h2>4. Instalando o Wazuh Server (No Ubuntu)</h2>
+            <p>Abra o terminal do seu Ubuntu Server. Com a internet funcionando perfeitamente, vamos baixar e executar o script de instalação oficial (Quickstart).</p>
+            
+            <pre><code># 1. Baixe o script de instalação
+curl -sO https://packages.wazuh.com/4.8/wazuh-install.sh
+
+# 2. Execute o script em modo autônomo (Isso vai demorar uns bons minutos)
+sudo bash ./wazuh-install.sh -a</code></pre>
+            
+            <p>Quando terminar, o terminal vai cuspir as credenciais de acesso (usuário <span class="inline-code">admin</span> e uma senha maluca). <strong>Copie e salve essa senha em um bloco de notas no seu computador físico!</strong></p>
+        </section>
+
+        <section id="host-only">
+            <h2>5. Isolando a Rede (Host-Only)</h2>
+            <p>Não queremos um laboratório de malware exposto à rede da sua casa. Vamos isolar as VMs em uma rede interna, onde apenas o seu PC real consegue acessá-las. É aqui que a mágica (e a confusão) acontece.</p>
+            
+            <div class="step-box">
+                <h3>A. Criando a Rede no VirtualBox</h3>
+                <ol>
+                    <li>Desligue as VMs.</li>
+                    <li>No VirtualBox, vá em <strong>Ferramentas > Rede</strong>.</li>
+                    <li>Na aba <strong>Redes Exclusivas de Hospedeiro (Host-Only)</strong>, crie uma placa.</li>
+                    <li>Configure o IP do Servidor (sua máquina física) como: <span class="inline-code">192.168.50.1</span> com máscara <span class="inline-code">255.255.255.0</span>.</li>
+                    <li>Na aba <strong>Servidor DHCP</strong>, marque "Habilitar" e preencha:
+                        <ul>
+                            <li>Endereço do Servidor: <code>192.168.50.2</code></li>
+                            <li>Máscara: <code>255.255.255.0</code></li>
+                            <li>Limite Inferior: <code>192.168.50.50</code></li>
+                            <li>Limite Superior: <code>192.168.50.100</code></li>
+                        </ul>
+                    </li>
+                    <li>Aplique as mudanças.</li>
+                </ol>
+            </div>
+
+            <div class="step-box">
+                <h3>B. Mudando as VMs para a nova rede</h3>
+                <p>Nas configurações de <strong>cada VM</strong>, vá em Rede > Adaptador 1 > mude de NAT para <strong>Placa Exclusiva de Hospedeiro (Host-Only)</strong> e selecione o nome da placa que você acabou de criar.</p>
+                <p>Ligue as VMs. No Ubuntu, digite <span class="inline-code">ip add</span>. Anote o novo IP que ele pegou (ex: <code>192.168.50.51</code>).</p>
+            </div>
+        </section>
+
+        <section id="troubleshooting">
+            <h2>6. Resgatando a Infraestrutura (A Cereja do Bolo)</h2>
+            <div class="alert alert-warning">
+                <strong>O Problema:</strong> Como o IP do servidor Ubuntu mudou drasticamente (saiu da internet para a rede isolada 192.168.50.x), os serviços de segurança do Wazuh (OpenSearch e Dashboard) vão "crashar" porque os certificados TLS foram gerados para o IP antigo. Vamos consertar isso definitivamente.
+            </div>
+
+            <div class="step-box">
+                <h3>Passo 1: Restaure as Chaves do Backup</h3>
+                <p>O instalador do Wazuh salva um pacote original em <code>wazuh-install-files.tar</code>. Vamos extraí-lo e devolver as chaves para os lugares certos com as permissões corretas.</p>
+                <pre><code># Cria uma pasta segura e extrai o arquivo .tar
+mkdir -p ~/wazuh-recovery
+tar -xf ~/wazuh-install-files.tar -C ~/wazuh-recovery/
+
+# Restaura certificados da Dashboard
+sudo mkdir -p /etc/wazuh-dashboard/certs
+sudo cp ~/wazuh-recovery/wazuh-install-files/wazuh-dashboard*.pem /etc/wazuh-dashboard/certs/
+sudo cp ~/wazuh-recovery/wazuh-install-files/root-ca.pem /etc/wazuh-dashboard/certs/
+sudo chown -R wazuh-dashboard:wazuh-dashboard /etc/wazuh-dashboard/certs
+sudo chmod 500 /etc/wazuh-dashboard/certs
+sudo chmod 400 /etc/wazuh-dashboard/certs/*.pem
+
+# Restaura certificados do Indexer (Banco de Dados)
+sudo mkdir -p /etc/wazuh-indexer/certs
+sudo cp ~/wazuh-recovery/wazuh-install-files/wazuh-indexer*.pem /etc/wazuh-indexer/certs/
+sudo cp ~/wazuh-recovery/wazuh-install-files/admin*.pem /etc/wazuh-indexer/certs/
+sudo cp ~/wazuh-recovery/wazuh-install-files/root-ca.pem /etc/wazuh-indexer/certs/
+sudo chown -R wazuh-indexer:wazuh-indexer /etc/wazuh-indexer/certs
+sudo chmod 500 /etc/wazuh-indexer/certs
+sudo find /etc/wazuh-indexer/certs/ -type f -exec chmod 400 {} +</code></pre>
+            </div>
+
+            <div class="step-box">
+                <h3>Passo 2: Configurando a Porta e o Loopback</h3>
+                <p>Para que a interface gráfica suba sem o Linux bloquear as portas e sem se perder caso o IP mude de novo, ajuste estes dois arquivos:</p>
+                <p><strong>Arquivo 1: Dashboard</strong></p>
+                <pre><code>sudo nano /etc/wazuh-dashboard/opensearch_dashboards.yml</code></pre>
+                <p>Deixe as linhas assim e salve:</p>
+                <pre><code>server.host: 0.0.0.0
+opensearch.hosts: ["https://127.0.0.1:9200"]
+server.port: 5601</code></pre>
+
+                <p><strong>Arquivo 2: Manager</strong></p>
+                <pre><code>sudo nano /var/ossec/etc/ossec.conf</code></pre>
+                <p>Encontre a tag <code>&lt;indexer&gt;</code> e mude o host para localhost:</p>
+                <pre><code>&lt;host&gt;https://127.0.0.1:9200&lt;/host&gt;</code></pre>
+            </div>
+
+            <div class="step-box">
+                <h3>Passo 3: O Renascimento</h3>
+                <p>Zere as falhas e reinicie os serviços na ordem (aguarde 5 segundos entre cada comando):</p>
+                <pre><code>sudo systemctl reset-failed wazuh-indexer wazuh-dashboard
+sudo systemctl restart wazuh-indexer
+sudo systemctl restart wazuh-manager
+sudo systemctl restart wazuh-dashboard</code></pre>
+                <div class="alert alert-success">
+                    <strong>Tudo pronto!</strong> Vá no navegador da sua máquina física e acesse: <code>https://192.168.50.51:5601</code> (Substitua pelo IP real que o Ubuntu pegou). Clique em "Avançado" e aceite o risco do certificado local.
+                </div>
+            </div>
+        </section>
+
+        <section id="agent">
+            <h2>7. Instalando o Agente (Máquina Windows Vítima)</h2>
+            <p>Com o servidor voando, abra a sua VM Windows (ela já deve ter pego um IP 192.168.50.x do DHCP). Abra o <strong>PowerShell como Administrador</strong> e baixe o agente:</p>
+            
+            <pre><code>Invoke-WebRequest -Uri https://packages.wazuh.com/4.x/windows/wazuh-agent-4.8.0-1.msi -OutFile ${env.tmp}\wazuh-agent.msi; msiexec.exe /i ${env.tmp}\wazuh-agent.msi /q WAZUH_MANAGER='192.168.50.51' WAZUH_REGISTRATION_SERVER='192.168.50.51'</code></pre>
+            <p><em>*Lembre-se de trocar o 192.168.50.51 do código acima pelo IP real do seu Servidor Ubuntu.</em></p>
+
+            <p>Inicie o serviço do agente no Windows:</p>
+            <pre><code>Start-Service -Name Wazuh</code></pre>
+            
+            <p>Se em algum momento o servidor mudar de IP novamente no futuro, você pode atualizar o agente rodando isso no PowerShell do Windows:</p>
+            <pre><code>(Get-Content "C:\Program Files (x86)\ossec-agent\ossec.conf") -replace "&lt;address&gt;.*&lt;/address&gt;", "&lt;address&gt;NOVO_IP_DO_UBUNTU&lt;/address&gt;" | Set-Content "C:\Program Files (x86)\ossec-agent\ossec.conf"
+Restart-Service -Name Wazuh</code></pre>
+        </section>
+
+        <section id="references">
+            <h2>8. Referências Extras e Avançadas</h2>
+            <p>Se você quiser aprofundar no assunto de geração de certificados em contêineres Docker ou entender configurações manuais pesadas em ambientes complexos, confira as fontes oficiais e da comunidade:</p>
+            <ul>
+                <li><a href="https://documentation.wazuh.com/current/quickstart.html" target="_blank">Documentação Oficial - Wazuh Quickstart</a></li>
+                <li><a href="https://medium.com/@akobeajiboluemmanuel/step-by-step-setup-of-wazuh-siem-on-ubuntu-22-04-3-lts-4663104fe69b" target="_blank">Medium: Setup passo a passo do Wazuh SIEM</a></li>
+                <li><a href="https://groups.google.com/g/wazuh/c/DTC14bwnVIo" target="_blank">Fórum Google Groups Wazuh - Resolução de Problemas</a></li>
+                <li>Para geradores de certificados isolados, pesquise no Docker Hub por: <span class="inline-code">wazuh/wazuh-certs-generator</span>.</li>
+            </ul>
+        </section>
+    </main>
+
+    <script>
+        // Smooth scrolling for sidebar links
+        document.querySelectorAll('.sidebar a').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
